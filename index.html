@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小高年級數學和英文跟國語 - 偵探解謎挑戰</title>
+    <style>
+        /* 視覺風格：日本偵探動漫風格 
+           配色：深藍色、亮藍色、紅色、金色、白色
+        */
+        :root {
+            --deep-blue: #001d3d;
+            --light-blue: #003566;
+            --accent-blue: #0077b6;
+            --gold: #ffc300;
+            --red: #d00000;
+            --white: #ffffff;
+            --gray: #e0e0e0;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--deep-blue);
+            color: var(--white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 背景裝飾：偵探氛圍 */
+        body::before {
+            content: "CASE FILE";
+            position: fixed;
+            top: 10%;
+            left: -5%;
+            font-size: 15vw;
+            color: rgba(255, 255, 255, 0.03);
+            font-weight: 900;
+            transform: rotate(-20deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 700px;
+            background: var(--light-blue);
+            border: 4px solid var(--gold);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5), inset 0 0 15px rgba(255, 195, 0, 0.2);
+            position: relative;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--gold);
+            font-size: 28pt;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+        }
+
+        /* 案件資訊區 */
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: var(--gold);
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        /* 題目卡片 */
+        .question-card {
+            background: var(--white);
+            color: var(--deep-blue);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            min-height: 100px;
+            position: relative;
+            border-left: 10px solid var(--red);
+        }
+
+        .question-text {
+            font-size: 18pt;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        /* 選項按鈕 */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: var(--accent-blue);
+            color: white;
+            border: 2px solid var(--white);
+            padding: 15px 20px;
+            font-size: 16pt;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            box-shadow: 3px 3px 0px var(--gold);
+        }
+
+        .option-btn:hover {
+            background: var(--gold);
+            color: var(--deep-blue);
+            transform: translateX(10px);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* 反饋區域 */
+        #feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            font-size: 14pt;
+            line-height: 1.6;
+        }
+
+        .correct {
+            background: #2d6a4f;
+            color: white;
+            border: 2px solid var(--gold);
+        }
+
+        .wrong {
+            background: var(--red);
+            color: white;
+        }
+
+        /* 控制按鈕 */
+        .next-btn, .restart-btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 15px;
+            font-size: 18pt;
+            font-weight: bold;
+            background: var(--gold);
+            color: var(--deep-blue);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .next-btn:hover {
+            background: var(--white);
+        }
+
+        /* 結果頁面 */
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .score-display {
+            font-size: 60pt;
+            color: var(--gold);
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(255, 195, 0, 0.5);
+        }
+
+        .comment-box {
+            font-size: 18pt;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        /* 響應式調整 */
+        @media (max-width: 600px) {
+            h1 { font-size: 20pt; }
+            .question-text { font-size: 15pt; }
+            .option-btn { font-size: 13pt; }
+            #game-container { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🔍 偵探解謎：知識破解</h1>
+
+        <div id="quiz-screen">
+            <div class="case-header">
+                <span id="case-number">案件編號：01 / 15</span>
+                <span id="current-score">目前積分：0</span>
+            </div>
+
+            <div class="question-card">
+                <div id="question-text" class="question-text">正在載入卷宗...</div>
+            </div>
+
+            <div id="options" class="options-container">
+                </div>
+
+            <div id="feedback">
+                <div id="feedback-title" style="font-weight: bold; font-size: 1.4em;"></div>
+                <div id="feedback-explanation"></div>
+                <button id="next-btn" class="next-btn">前往下一個案件 ➔</button>
+            </div>
+        </div>
+
+        <div id="result-screen">
+            <h2 style="color:var(--gold); font-size: 30pt;">推理結束！</h2>
+            <div class="score-display" id="final-score">0</div>
+            <div class="comment-box" id="final-comment">正在評估你的推理能力...</div>
+            <button class="restart-btn" onclick="initGame()">重新挑戰（再次調查）</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 學生修改專區：
+         * 如果要換成自己的題目，只要修改下面的 questions 陣列即可。
+         * q: 題目文字
+         * o: 選項 (雖然這裡寫順序，但程式會自動洗牌)
+         * a: 正確答案在 o 中的索引 (0 是第 1 個, 1 是第 2 個...)
+         * e: 解答說明
+         */
+        const questions = [
+            // 前 10 題：基礎複習 (難度：簡單)
+            { q: "【國語】「既然你已經答應了，就不能輕易反悔。」這句話中「既然」常用的對應詞是什麼？", o: ["就", "但", "卻"], a: 0, e: "「既然...就...」是表示因果關係的常用複句。" },
+            { q: "【數學】一個長方形長 10 公分、寬 5 公分，請問面積是多少平方公分？", o: ["50", "30", "15"], a: 0, e: "面積公式是 長 × 寬，即 10 × 5 = 50。" },
+            { q: "【英文】What is the past tense (過去式) of the word 'go'?", o: ["went", "goes", "gone"], a: 0, e: "go 的過去式是不規則變化 went。" },
+            { q: "【國語】下列哪一個詞語的讀音是錯誤的？「挑『釁』」", o: ["ㄒㄧㄣˋ", "ㄅㄢˋ", "ㄌㄧㄣˋ"], a: 0, e: "挑釁的讀音為 ㄒㄧㄣˋ。" },
+            { q: "【數學】把 3/4 化為小數是多少？", o: ["0.75", "0.34", "0.5"], a: 0, e: "3 ÷ 4 = 0.75。" },
+            { q: "【英文】Which animal is known as the 'King of the Jungle'?", o: ["Lion", "Elephant", "Tiger"], a: 0, e: "Lion (獅子) 被稱為萬獸之王。" },
+            { q: "【國語】「亡羊補牢」的意思是？", o: ["比喻犯錯後及時補救", "比喻白費力氣", "比喻自欺欺人"], a: 0, e: "亡羊補牢代表出了問題趕快修補，還不算晚。" },
+            { q: "【數學】一個三角形底 8 公分，高 5 公分，面積是多少？", o: ["20", "40", "13"], a: 0, e: "三角形面積 = (底 × 高) ÷ 2，即 (8 × 5) ÷ 2 = 20。" },
+            { q: "【英文】Choose the correct sentence.", o: ["I have a pen.", "I has a pen.", "I having a pen."], a: 0, e: "主詞為 I 時，動詞使用 have。" },
+            { q: "【國語】「這道菜的味道真是『絕佳』。」括號中詞語的意思是？", o: ["非常好", "非常重", "非常奇怪"], a: 0, e: "絕佳代表極好、非常好的意思。" },
+            
+            // 後 5 題：進階挑戰 (難度：較難)
+            { q: "【數學】一件衣服原價 1000 元，打 75 折後的價錢是多少？", o: ["750 元", "250 元", "75 元"], a: 0, e: "75 折代表原價 × 0.75，1000 × 0.75 = 750。" },
+            { q: "【英文】He is interested ____ listening to music.", o: ["in", "at", "with"], a: 0, e: "be interested in 為固定搭配，表示對...感興趣。" },
+            { q: "【數學】1 到 100 的整數中，9 的倍數共有幾個？", o: ["11 個", "10 個", "12 個"], a: 0, e: "100 ÷ 9 = 11...1，所以共有 11 個。" },
+            { q: "【國語】「舉旗不定」中正確的寫法應該是？", o: ["猶豫不決", "舉棋不定", "舉起不定"], a: 1, e: "正確成語是「舉棋不定」，比喻猶豫不決。" },
+            { q: "【數學】小明 5 年前的年齡是 8 歲，3 年後小明幾歲？", o: ["16 歲", "13 歲", "11 歲"], a: 0, e: "現在年齡 = 8 + 5 = 13 歲。3 年後 = 13 + 3 = 16 歲。" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let shuffledOptions = [];
+
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options');
+        const feedback = document.getElementById('feedback');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const caseNumberDisplay = document.getElementById('case-number');
+        const scoreDisplay = document.getElementById('current-score');
+        const nextBtn = document.getElementById('next-btn');
+
+        // 初始化遊戲
+        function initGame() {
+            currentQuestion = 0;
+            score = 0;
+            resultScreen.style.display = 'none';
+            quizScreen.style.display = 'block';
+            loadQuestion();
+        }
+
+        // 載入題目並洗牌選項
+        function loadQuestion() {
+            feedback.style.display = 'none';
+            optionsContainer.innerHTML = '';
+            
+            const qData = questions[currentQuestion];
+            caseNumberDisplay.innerText = `案件編號：${(currentQuestion + 1).toString().padStart(2, '0')} / ${questions.length}`;
+            scoreDisplay.innerText = `目前積分：${score}`;
+            questionText.innerText = qData.q;
+
+            // 洗牌選項邏輯
+            // 建立一個包含原始索引的物件陣列，以便判斷正確答案
+            const originalOptions = qData.o.map((text, index) => ({
+                text: text,
+                isCorrect: index === qData.a
+            }));
+
+            // 進行隨機洗牌 (Fisher-Yates Shuffle)
+            shuffledOptions = [...originalOptions].sort(() => Math.random() - 0.5);
+
+            // 生成按鈕
+            shuffledOptions.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<span style="color:var(--gold); font-weight:bold;">${String.fromCharCode(65 + index)}.</span> ${option.text}`;
+                btn.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // 檢查答案
+        function checkAnswer(selectedIndex) {
+            const isCorrect = shuffledOptions[selectedIndex].isCorrect;
+            const qData = questions[currentQuestion];
+
+            // 禁用所有按鈕
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            feedback.style.display = 'block';
+            
+            if (isCorrect) {
+                score += 10;
+                feedback.className = 'correct';
+                feedbackTitle.innerText = "🎯 推理成功！";
+                feedbackExplanation.innerText = qData.e;
+            } else {
+                feedback.className = 'wrong';
+                feedbackTitle.innerText = "❌ 線索錯誤...";
+                // 找出洗牌後正確答案的標籤 (A, B, 或 C)
+                const correctLetter = String.fromCharCode(65 + shuffledOptions.findIndex(o => o.isCorrect));
+                feedbackExplanation.innerText = `正確答案是 (${correctLetter})。${qData.e}`;
+            }
+
+            scoreDisplay.innerText = `目前積分：${score}`;
+
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.innerText = "查看最終調查報告";
+            } else {
+                nextBtn.innerText = "前往下一個案件 ➔";
+            }
+        }
+
+        // 下一題按鈕邏輯
+        nextBtn.onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        };
+
+        // 顯示結果
+        function showResult() {
+            quizScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            
+            const finalScore = document.getElementById('final-score');
+            const finalComment = document.getElementById('final-comment');
+            
+            finalScore.innerText = score;
+
+            if (score >= 130) {
+                finalComment.innerText = "完美破案！你已經掌握大部分觀念。你就是學科界的名偵探！";
+            } else if (score >= 90) {
+                finalComment.innerText = "表現不錯！再複習幾個觀念，就能更穩。真相距離你只有一步之遙！";
+            } else {
+                finalComment.innerText = "線索還有點混亂，重新挑戰一次，下一輪就能抓到關鍵重點。加油！";
+            }
+        }
+
+        // 啟動
+        window.onload = initGame;
+    </script>
+</body>
+</html>
